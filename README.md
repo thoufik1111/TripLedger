@@ -5,7 +5,7 @@ Travel expense tracking and budget dashboard. Google Sheets is the data entry po
 ## Structure
 
     tripledger/
-    ├── api/index.py                 <- Vercel ASGI entry point
+    ├── app.py                       <- Vercel FastAPI entry point
     ├── backend/
     │   ├── .env.example             <- local environment variable template
     │   ├── requirements.txt

@@ -1,0 +1,6 @@
+.vercel/
+__pycache__/
+*.py[cod]
+**/.env
+**/.venv/
+**/service-account*.json

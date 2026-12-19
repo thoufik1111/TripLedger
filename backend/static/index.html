@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TripLedger Dashboard</title>
+<meta name="claude:search" content="TripLedger travel expense and budget dashboard for a tourist trip planning agency. Shows total spending, trips, budget utilisation, category breakdowns and savings insights in Indian rupees.">
+<style>
+:root{--navy:#1E2A44;--emerald:#10B981;--emerald-d:#059669;--bg:#F7F8FA;--card:#FFFFFF;--line:#E3E7EE;--muted:#6B7280;--warn:#DC2626;--warn-bg:#FEF2F2}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--navy);padding-top:env(safe-area-inset-top,0px)}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:4px}
+.brand{font-weight:700;font-size:18px;margin-bottom:20px;padding-left:8px}
+.brand span{color:var(--emerald)}
+nav button{all:unset;cursor:pointer;display:block;padding:10px 12px;border-radius:10px;font-size:14px;color:var(--muted);width:100%}
+nav button.active,nav button:hover{background:#ECFDF5;color:var(--emerald-d);font-weight:600}
+main{padding:28px 32px;max-width:1200px;width:100%}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px}
+h1{font-size:24px;margin:0}
+.badge{font-size:12px;background:#FEF3C7;color:#92400E;padding:4px 10px;border-radius:999px}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,button.btn{font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--navy)}
+button.btn{background:var(--emerald);color:#fff;border-color:var(--emerald);cursor:pointer;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.kpi .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.kpi .value{font-size:22px;font-weight:700;margin-top:6px}
+.kpi .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:860px){.app{grid-template-columns:1fr}aside{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}nav{display:flex;gap:4px}nav button{white-space:nowrap}.grid2{grid-template-columns:1fr}main{padding:20px 16px}}
+h2{font-size:15px;margin:0 0 14px}
+.bar-row{margin-bottom:12px}
+.bar-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.track{height:10px;background:#EEF2F6;border-radius:999px;overflow:hidden}
+.fill{height:100%;background:var(--emerald);border-radius:999px}
+.fill.over{background:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line);font-size:12px}
+td{padding:10px 6px;border-bottom:1px solid #F0F2F5}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.warn{background:var(--warn-bg);color:var(--warn);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.ok{background:#ECFDF5;color:var(--emerald-d);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.tip{padding:12px 14px;border-radius:12px;background:#F8FAFC;border:1px solid var(--line);font-size:14px;margin-bottom:10px;line-height:1.5}
+.note{font-size:12px;color:var(--muted);margin-top:12px}
+.col{display:flex;flex-direction:column;gap:12px}
+.scroll{overflow-x:auto}
+.month{display:flex;align-items:flex-end;gap:14px;height:180px;padding-top:10px}
+.month div.col-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--muted)}
+.month .b{width:100%;max-width:48px;background:var(--emerald);border-radius:6px 6px 0 0}
+.expense-category-grid,.budget-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.category-card,.budget-card{transition:transform .18s ease,box-shadow .18s ease}
+.category-card:hover,.budget-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(30,42,68,.08)}
+.category-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.category-sticker{width:50px;height:50px;display:grid;place-items:center;flex:none;border-radius:15px;background:#ECFDF5;font-size:27px}
+.category-title{min-width:0;flex:1}
+.category-title h2{margin:0 0 4px}
+.category-title p,.day-label span{margin:0;color:var(--muted);font-size:12px}
+.category-total{font-size:18px;white-space:nowrap}
+.day-block{padding:12px 0;border-top:1px solid #F0F2F5}
+.day-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.day-label{display:flex;flex-direction:column;gap:3px}
+.day-head>strong{font-size:14px;white-space:nowrap}
+.day-track{height:7px;margin-bottom:8px}
+.expense-items{display:grid;gap:5px}
+.expense-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;font-size:12px;padding:4px 0}
+.expense-item .desc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.expense-item .mode{color:var(--muted)}
+.expense-item strong{font-size:13px;white-space:nowrap}
+.empty-state{text-align:center;padding:32px 18px}
+.empty-state .empty-sticker{font-size:38px;margin-bottom:8px}
+.empty-state h2{margin-bottom:6px}
+.empty-state p{margin:0;color:var(--muted);font-size:13px}
+.budget-card{padding:20px}
+.budget-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.budget-title h2{font-size:17px;margin:0 0 4px}
+.budget-title p{margin:0;color:var(--muted);font-size:12px}
+.budget-thresholds{margin:0 0 14px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--muted);font-size:12px;line-height:1.5}
+.budget-thresholds strong{color:var(--navy)}
+.budget-content{display:grid;grid-template-columns:148px minmax(0,1fr);gap:20px;align-items:center}
+.donut{--donut-color:var(--emerald);width:148px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--donut-color) 0 var(--spent),#E8EEF2 var(--spent) 100%)}
+.donut.over{--donut-color:var(--warn)}
+.donut.approaching{--donut-color:#F59E0B}
+.donut:before{content:"";position:absolute;inset:13px;border-radius:50%;background:#fff}
+.donut-center{z-index:1;text-align:center;display:flex;flex-direction:column;gap:2px}
+.donut-center strong{font-size:22px}
+.donut-center span{font-size:11px;color:var(--muted)}
+.budget-legend{display:grid;gap:10px}
+.legend-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.legend-label{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.legend-dot{width:10px;height:10px;flex:none;border-radius:50%;background:var(--emerald)}
+.legend-dot.remaining{background:#E8EEF2}
+.legend-dot.over{background:var(--warn)}
+.budget-rec{margin-top:18px;padding:13px 14px;border-radius:12px;background:#F8FAFC;border:1px solid var(--line)}
+.budget-rec h3{margin:0 0 8px;font-size:13px}
+.budget-rec ul{margin:0;padding-left:18px;color:#475569;font-size:12px;line-height:1.55}
+.budget-rec li+li{margin-top:5px}
+.savings-hero{padding:22px;border-radius:18px;background:linear-gradient(120deg,#1E2A44,#047857);color:#fff;margin-bottom:16px}
+.savings-hero h2{font-size:20px;margin:0 0 6px}
+.savings-hero p{margin:0;color:#D1FAE5;font-size:13px;line-height:1.5}
+.savings-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.savings-stat{padding:12px;border-radius:12px;background:rgba(255,255,255,.1)}
+.savings-stat span{display:block;color:#D1FAE5;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.savings-stat strong{display:block;margin-top:5px;font-size:19px}
+.savings-stat small{display:block;margin-top:4px;color:#D1FAE5;font-size:10px}
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.insight-card{overflow:hidden}
+.insight-title{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.insight-title .category-sticker{background:#EFF6FF}
+.insight-title h2{margin:0 0 3px}
+.insight-title p{margin:0;color:var(--muted);font-size:12px}
+.insight-potential{margin-left:auto;text-align:right;white-space:nowrap}
+.insight-potential strong{display:block;color:var(--emerald-d);font-size:17px}
+.insight-potential span{font-size:10px;color:var(--muted)}
+.insight-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.insight-metric{padding:10px;border-radius:10px;background:#F8FAFC}
+.insight-metric span{display:block;color:var(--muted);font-size:10px}
+.insight-metric strong{display:block;margin-top:4px;font-size:14px}
+.insight-days{display:grid;gap:8px}
+.insight-day{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:9px;align-items:center;font-size:11px}
+.insight-day-date{color:var(--muted);white-space:nowrap}
+.insight-day-value{font-weight:600;white-space:nowrap}
+.insight-bar{height:9px;background:#EEF2F6;border-radius:999px;position:relative;margin:0 2px}
+.insight-bar-fill{height:100%;border-radius:999px;background:#34D399}
+.insight-bar-fill.above{background:#F59E0B}
+.insight-average-marker{position:absolute;top:-3px;width:2px;height:15px;background:#1E2A44;border-radius:2px}
+.insight-day-label{color:#B45309;font-size:9px;font-weight:700}
+.insight-note{margin:9px 0 0;color:var(--muted);font-size:11px;line-height:1.45}
+.insight-scenarios{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.scenario{padding:10px;border:1px solid var(--line);border-radius:10px}
+.scenario span{display:block;color:var(--muted);font-size:10px}
+.scenario strong{display:block;margin-top:4px;font-size:14px}
+.formula-guide{margin-top:16px}
+.formula-guide h2{margin-bottom:8px}
+.formula-guide p{margin:5px 0;color:#475569;font-size:12px;line-height:1.5}
+.expense-filter-panel{padding:16px;margin-bottom:16px}
+.expense-filter-grid{display:grid;grid-template-columns:minmax(200px,2fr) repeat(3,minmax(140px,1fr));gap:10px;align-items:end}
+.expense-filter-grid label{display:grid;gap:6px;color:var(--muted);font-size:11px;font-weight:600}
+.expense-filter-grid input,.expense-filter-grid select{width:100%;min-width:0;font:inherit;font-size:13px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy)}
+.expense-filter-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;color:var(--muted);font-size:12px}
+.filter-clear{border:0;background:none;color:var(--emerald-d);font:inherit;font-weight:600;cursor:pointer}
+.filter-clear:disabled{color:#9CA3AF;cursor:default}
+.expense-visual-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.payment-list,.daily-spend-list{display:grid;gap:12px}
+.payment-heading,.daily-spend-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:3px;font-size:12px}
+.payment-name{display:flex;align-items:center;gap:8px}
+.payment-icon{font-size:18px}
+.payment-heading small{display:block;color:var(--muted);font-size:10px}
+.payment-track,.daily-spend-track{height:9px;background:#EEF2F6;border-radius:999px;overflow:hidden}
+.payment-fill{height:100%;background:linear-gradient(90deg,#34D399,#059669);border-radius:999px}
+.daily-spend-list{max-height:330px;overflow:auto;padding-right:4px}
+.daily-spend-row{display:grid;grid-template-columns:75px minmax(40px,1fr) auto;gap:10px;align-items:center;font-size:11px}
+.daily-spend-row time{color:var(--muted);white-space:nowrap}
+.daily-spend-fill{height:100%;background:linear-gradient(90deg,#60A5FA,#2563EB);border-radius:999px}
+.expense-feed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.expense-feed-item{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.expense-feed-item .category-sticker{width:40px;height:40px;border-radius:12px;font-size:21px}
+.expense-feed-main{min-width:0;flex:1}
+.expense-feed-main strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.expense-feed-main span{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+.expense-feed-amount{font-size:14px;white-space:nowrap}
+.expense-result-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.expense-result-title h2{margin:0}
+.expense-result-title span{font-size:11px;color:var(--muted)}
+@media(max-width:860px){.expense-visual-grid{grid-template-columns:1fr}.expense-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.expense-filter-grid{grid-template-columns:1fr}.expense-filter-foot{align-items:flex-start}}
+.reports-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.report-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.report-card-head{display:flex;align-items:center;gap:12px}
+.report-card-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:#ECFDF5;font-size:24px}
+.report-card h2{margin:0 0 4px;font-size:17px}
+.report-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.report-card label{width:100%;display:grid;gap:6px;color:var(--muted);font-size:12px;font-weight:600}
+.report-card select,.report-card input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--navy);font:inherit;font-size:14px}
+.report-card .btn:disabled{opacity:.55;cursor:not-allowed}
+.report-preview{max-width:900px;margin:20px auto;background:#fff}
+.report-empty{padding:28px;border:1px dashed #CBD5E1;border-radius:16px;text-align:center;color:var(--muted);font-size:13px}
+.report-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.report-actions span{font-size:12px;color:var(--muted)}
+.report-document{padding:34px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 26px rgba(30,42,68,.06);color:#1E2A44}
+.report-header{padding-bottom:18px;border-bottom:2px solid #10B981;margin-bottom:20px}
+.report-brand{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#059669}
+.report-type{margin-top:18px;color:#059669;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.report-header h1{font-size:27px;margin:5px 0}
+.report-header p{margin:0;color:#64748B;font-size:12px}
+.report-generated{margin-top:12px;color:#94A3B8;font-size:10px}
+.report-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}
+.report-metric{padding:13px;border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC}
+.report-metric span{display:block;color:#64748B;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.report-metric strong{display:block;margin-top:5px;font-size:18px}
+.report-section{margin-top:22px}
+.report-section h2{padding-bottom:8px;border-bottom:1px solid #E2E8F0;font-size:15px}
+.report-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 18px;font-size:12px}
+.report-details div{padding:6px 0}
+.report-details span{display:block;color:#64748B;font-size:10px;margin-bottom:3px}
+.report-columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.report-bar-row{display:grid;grid-template-columns:minmax(90px,130px) minmax(40px,1fr) auto;gap:9px;align-items:center;margin:10px 0;font-size:11px}
+.report-bar-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.report-bar-chart{display:block;width:100%;height:13px;overflow:visible}
+.report-bar-value{font-weight:600;white-space:nowrap}
+.report-table-wrap{overflow-x:auto}
+.report-table{width:100%;border-collapse:collapse;font-size:10px}
+.report-table th,.report-table td{padding:7px 6px;border-bottom:1px solid #E2E8F0;text-align:left;vertical-align:top}
+.report-table th{color:#64748B;background:#F8FAFC;font-size:9px;text-transform:uppercase;letter-spacing:.04em}
+.report-table .num{text-align:right;white-space:nowrap}
+.report-callout{padding:12px 14px;border-radius:10px;background:#F0FDF4;border:1px solid #BBF7D0;color:#166534;font-size:11px;line-height:1.5}
+.report-note{margin-top:16px;padding-top:10px;border-top:1px solid #E2E8F0;color:#64748B;font-size:10px;line-height:1.5}
+@media(max-width:600px){.report-document{padding:20px}.report-columns{grid-template-columns:1fr}.report-header h1{font-size:22px}}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff}
+  .app{display:block;min-height:0}
+  .app>aside,main>header,#alerts,.reports-ui,.report-actions{display:none!important}
+  main{width:100%;max-width:none;padding:0}
+  #pages{padding:0}
+  .report-preview{max-width:none;margin:0}
+  .report-document{padding:0;border:0;border-radius:0;box-shadow:none}
+  .report-document,.report-bar-chart{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .report-section,.report-metric,.report-callout{break-inside:avoid;page-break-inside:avoid}
+  .report-table tr{break-inside:avoid;page-break-inside:avoid}
+}
+@media(max-width:520px){.budget-content{grid-template-columns:1fr;justify-items:center}.budget-legend{width:100%}.category-total{font-size:15px}.expense-item{grid-template-columns:minmax(0,1fr) auto}.expense-item .mode{display:none}}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">Trip<span>Ledger</span></div>
+    <nav id="nav"></nav>
+  </aside>
+  <main>
+    <header class="top">
+      <div>
+        <h1 id="title">Overview</h1>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px" id="sync">Last synchronized: sample data</div>
+      </div>
+      <div class="controls">
+        <span class="badge" id="modeBadge">Connecting...</span>
+        <select id="tripFilter"></select>
+        <button class="btn" onclick="manualRefresh()">Refresh</button>
+      </div>
+    </header>
+    <div id="alerts"></div>
+    <div id="pages"></div>
+  </main>
+</div>
+
+<script>
+const DEMO_TRIPS = [
+  {id:"TR001",name:"Ooty Family Trip",dest:"Ooty",start:"2026-12-12",end:"2026-12-15",trav:25,budget:60000,status:"Completed"},
+  {id:"TR002",name:"Munnar Honeymoon",dest:"Munnar",start:"2026-11-05",end:"2026-11-08",trav:4,budget:45000,status:"Completed"},
+  {id:"TR003",name:"Kodaikanal Group Tour",dest:"Kodaikanal",start:"2027-01-10",end:"2027-01-14",trav:18,budget:90000,status:"Planned"}
+];
+const DEMO_EXP = [
+  ["2026-12-12","TR001","Bus rent","Chennai to Ooty bus hire",18000,"Bank Transfer"],
+  ["2026-12-12","TR001","Diesel","Highway fuel refill",3800,"UPI"],
+  ["2026-12-12","TR001","Toll","Highway tolls",1200,"Cash"],
+  ["2026-12-13","TR001","Accommodation","Hotel, 2 nights",9500,"Card"],
+  ["2026-12-13","TR001","Food","Lunch and dinner",4200,"UPI"],
+  ["2026-12-14","TR001","Boating","Ooty lake boating",2500,"Cash"],
+  ["2026-12-14","TR001","Driver fee","Driver allowance",3000,"Cash"],
+  ["2026-11-05","TR002","Petrol","Car fuel",2600,"UPI"],
+  ["2026-11-06","TR002","Accommodation","Resort, 2 nights",14000,"Card"],
+  ["2026-11-06","TR002","Sight scene entry","Tea garden entry",600,"Cash"],
+  ["2026-11-07","TR002","Food","Meals",3100,"UPI"],
+  ["2026-11-07","TR002","Parking","Viewpoint parking",200,"Cash"],
+  ["2027-01-10","TR003","Bus rent","Tempo traveller advance",22000,"Bank Transfer"]
+].map((r,i)=>({id:"EX"+String(i+1).padStart(3,"0"),date:r[0],trip:r[1],cat:r[2],desc:r[3],amt:r[4],mode:r[5]}));
+
+let TRIPS = DEMO_TRIPS, EXP = DEMO_EXP;
+let LIVE = {apiUp:false, connected:false, loaded:false, version:-1, error:null, last:null, attempt:null, errors:[], interval:15};
+const PAGES = ["Overview","All Trips","Expenses","Budget Planner","Savings Insights","Reports","Settings"];
+const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let page = "Overview", tripSel = "all", tripDetailId = "";
+let expenseSearch = "", expenseCategoryFilter = "", expenseModeFilter = "", expenseSort = "latest";
+let reportTripId = "", reportMonth = "", reportPreviewHTML = "";
+
+function tripsFiltered(){ return tripSel==="all" ? TRIPS : TRIPS.filter(t=>t.id===tripSel); }
+function expFiltered(){ return tripSel==="all" ? EXP : EXP.filter(e=>e.trip===tripSel); }
+function spent(id){ return EXP.filter(e=>e.trip===id).reduce((s,e)=>s+e.amt,0); }
+function catTotals(list){ const m={}; list.forEach(e=>m[e.cat]=(m[e.cat]||0)+e.amt); return Object.entries(m).sort((a,b)=>b[1]-a[1]); }
+function monthTotals(list){ const m={}; list.forEach(e=>{const k=e.date.slice(0,7); m[k]=(m[k]||0)+e.amt}); return Object.entries(m).sort(); }
+function bar(label,value,max,over){ const pct = max? Math.min(100, value/max*100):0; return `<div class="bar-row"><div class="bar-head"><span>${esc(label)}</span><span>${inr(value)}</span></div><div class="track"><div class="fill ${over?'over':''}" style="width:${pct}%"></div></div></div>`; }
+
+function renderNav(){
+  document.getElementById("nav").innerHTML = PAGES.map(p=>`<button class="${p===page?'active':''}" onclick="go('${p}')">${p}</button>`).join("");
+  document.getElementById("title").textContent = page;
+}
+function go(p){ tripDetailId=""; page=p; render(); }
+function fillTripFilter(){
+  const sel = document.getElementById("tripFilter");
+  const html = `<option value="all">All trips</option>` + TRIPS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");
+  if(sel.dataset.sig !== html){ sel.innerHTML = html; sel.dataset.sig = html; }
+  sel.value = (tripSel==="all" || TRIPS.some(t=>t.id===tripSel)) ? tripSel : "all";
+}
+function applyData(d){
+  LIVE = {...LIVE, apiUp:true, connected:d.connected, error:d.error, last:d.last_success, attempt:d.last_attempt,
+          errors:d.validation_errors||[], interval:d.sync_interval, version:d.version};
+  if(d.version > 0){
+    LIVE.loaded = true;
+    TRIPS = d.trips.map(t=>({id:t.id,name:t.name,dest:t.destination,start:t.start,end:t.end,trav:t.travellers,budget:t.budget,status:t.status}));
+    EXP = d.expenses.map(e=>({id:e.id,date:e.date,trip:e.trip_id,cat:e.category,desc:e.description,amt:e.amount,mode:e.mode}));
+  } else if(!LIVE.loaded){
+    TRIPS = DEMO_TRIPS; EXP = DEMO_EXP;
+  }
+  fillTripFilter(); updateStatus(); render();
+}
+function loadData(){
+  return fetch("/api/data", {cache:"no-store"})
+    .then(r=>{ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(applyData)
+    .catch(e=>{
+      LIVE.apiUp = false;
+      LIVE.error = "Cannot reach the TripLedger backend (" + e.message + "). Showing " + (LIVE.loaded ? "last good data." : "demo data.");
+      if(!LIVE.loaded){ TRIPS = DEMO_TRIPS; EXP = DEMO_EXP; }
+      fillTripFilter(); updateStatus(); render();
+    });
+}
+function manualRefresh(){
+  return fetch("/api/refresh", {method:"POST"}).then(r=>r.json()).then(applyData).catch(()=>loadData());
+}
+function updateStatus(){
+  const badge = document.getElementById("modeBadge"), sync = document.getElementById("sync"), alerts = document.getElementById("alerts");
+  let label, bg, fg;
+  if(!LIVE.apiUp){ label = "BACKEND OFFLINE"; bg = "#FEF3C7"; fg = "#92400E"; }
+  else if(LIVE.connected){ label = "LIVE: Google Sheets connected"; bg = "#ECFDF5"; fg = "#059669"; }
+  else { label = LIVE.loaded ? "STALE: showing last good data" : "NOT CONNECTED"; bg = "#FEF3C7"; fg = "#92400E"; }
+  badge.textContent = label; badge.style.background = bg; badge.style.color = fg;
+  const when = LIVE.last ? new Date(LIVE.last).toLocaleString("en-IN") : "never";
+  sync.textContent = "Last synchronized: " + when + " · automatic refresh every " + LIVE.interval + " seconds";
+  const msgs = [];
+  if(LIVE.error) msgs.push("Sync error: " + LIVE.error);
+  if(LIVE.errors.length) msgs.push(LIVE.errors.length + " row(s) skipped: " + LIVE.errors.slice(0,5).join(" | "));
+  alerts.innerHTML = msgs.map(m=>`<div class="tip" style="background:var(--warn-bg);color:var(--warn);border-color:#FECACA">${esc(m)}</div>`).join("");
+}
+
+function kpis(){
+  const list = expFiltered(), ts = tripsFiltered();
+  const total = list.reduce((s,e)=>s+e.amt,0);
+  const done = ts.filter(t=>t.status==="Completed");
+  const doneSpend = done.reduce((s,t)=>s+spent(t.id),0);
+  const avg = done.length ? doneSpend/done.length : 0;
+  const planned = ts.reduce((s,t)=>s+t.budget,0);
+  const actualTrips = ts.reduce((s,t)=>s+spent(t.id),0);
+  const cats = catTotals(list);
+  return {total, count:ts.length, avg, planned, remaining: planned-actualTrips, top: cats[0]||["None",0], cats};
+}
+
+function pageOverview(){
+  const k = kpis(), months = monthTotals(expFiltered()), maxM = Math.max(1,...months.map(m=>m[1]));
+  const maxC = k.cats[0]?k.cats[0][1]:1;
+  const recentTrips = tripsFiltered().slice().reverse();
+  const recentExp = expFiltered().slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+  return `
+  <div class="kpis">
+    ${[["Total Expenditure",inr(k.total),"All recorded expenses"],["Total Trips",k.count,"In selected view"],["Avg Cost / Completed Trip",inr(k.avg),"Completed trips only"],["Total Planned Budget",inr(k.planned),"Sum of trip budgets"],["Remaining Budget",inr(k.remaining),"Planned minus actual"],["Top Category",esc(k.top[0]),inr(k.top[1])]].map(x=>`<div class="card kpi"><div class="label">${x[0]}</div><div class="value">${x[1]}</div><div class="sub">${x[2]}</div></div>`).join("")}
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Monthly expenditure</h2><div class="month">${months.map(m=>`<div class="col-bar"><span>${inr(m[1])}</span><div style="width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center"><div class="b" style="height:${m[1]/maxM*100}%"></div></div><span>${m[0]}</span></div>`).join("")||"No data"}</div></div>
+    <div class="card"><h2>Category breakdown</h2>${k.cats.map(c=>bar(c[0],c[1],maxC)).join("")||"No data"}</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Budget vs actual</h2>${tripsFiltered().map(t=>{const s=spent(t.id);return bar(t.name+" ("+inr(s)+" of "+inr(t.budget)+")",s,t.budget,s>t.budget)}).join("")}</div>
+    <div class="card"><h2>Savings recommendations</h2>${savingsTips().slice(0,3).map(t=>`<div class="tip">${t}</div>`).join("")}</div>
+  </div>
+  <div class="card" style="margin-bottom:16px"><h2>Recent trips</h2><div class="scroll">${tableTrips(recentTrips)}</div></div>
+  <div class="card"><h2>Recent expenses</h2><div class="scroll">${tableExp(recentExp)}</div></div>`;
+}
+
+function tableTrips(list){
+  return `<table><tr><th>Trip</th><th>Destination</th><th>Dates</th><th class="num">Budget</th><th class="num">Actual</th><th class="num">Remaining</th><th>Status</th></tr>
+  ${list.map(t=>{const s=spent(t.id),r=t.budget-s;return `<tr onclick="openTrip('${t.id}')" style="cursor:pointer"><td>${esc(t.name)}</td><td>${esc(t.dest)}</td><td>${t.start} to ${t.end}</td><td class="num">${inr(t.budget)}</td><td class="num">${inr(s)}</td><td class="num">${inr(r)}</td><td>${esc(t.status)}</td></tr>`}).join("")}</table>`;
+}
+function tableExp(list){
+  return `<table><tr><th>Date</th><th>Trip</th><th>Category</th><th>Description</th><th class="num">Amount</th><th>Mode</th></tr>
+  ${list.map(e=>`<tr><td>${e.date}</td><td>${e.trip}</td><td>${esc(e.cat)}</td><td>${esc(e.desc)}</td><td class="num">${inr(e.amt)}</td><td>${esc(e.mode)}</td></tr>`).join("")}</table>`;
+}
+const CATEGORY_STICKERS = {
+  "Bus rent":"🚌","Diesel":"⛽","Toll":"🛣️","Parking":"🅿️","Check post":"🚧",
+  "Driver fee":"🧑‍✈️","Tea and snacks":"☕","Bus advance":"🎟️","Own expense":"💳",
+  "Safaris":"🐘","Boating":"🚤","Sight scene entry":"🎫","Petrol":"⛽",
+  "Food":"🍽️","Accommodation":"🛏️"
+};
+function dateLabel(value){
+  const date = new Date(value+"T00:00:00");
+  return Number.isNaN(date.getTime()) ? esc(value) : date.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+}
+function expenseCategoryCards(list){
+  const groups = new Map();
+  list.forEach(e=>{
+    if(!groups.has(e.cat)) groups.set(e.cat,[]);
+    groups.get(e.cat).push(e);
+  });
+  return [...groups.entries()].sort((a,b)=>b[1].reduce((s,e)=>s+e.amt,0)-a[1].reduce((s,e)=>s+e.amt,0)).map(([category,entries])=>{
+    const days = new Map();
+    entries.forEach(e=>{
+      if(!days.has(e.date)) days.set(e.date,[]);
+      days.get(e.date).push(e);
+    });
+    const daily = [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
+    const maxDay = Math.max(1,...daily.map(([,items])=>items.reduce((s,e)=>s+e.amt,0)));
+    const total = entries.reduce((s,e)=>s+e.amt,0);
+    return `<article class="card category-card">
+      <div class="category-head"><span class="category-sticker" aria-hidden="true">${CATEGORY_STICKERS[category]||"🧾"}</span>
+        <div class="category-title"><h2>${esc(category)}</h2><p>${entries.length} expense${entries.length===1?"":"s"} · ${daily.length} day${daily.length===1?"":"s"}</p></div>
+        <strong class="category-total">${inr(total)}</strong>
+      </div>
+      ${daily.map(([date,items])=>{
+        const dayTotal = items.reduce((s,e)=>s+e.amt,0);
+        return `<div class="day-block">
+          <div class="day-head"><div class="day-label"><strong>${dateLabel(date)}</strong><span>${items.length} item${items.length===1?"":"s"}</span></div><strong>${inr(dayTotal)}</strong></div>
+          <div class="track day-track"><div class="fill" style="width:${dayTotal/maxDay*100}%"></div></div>
+        </div>`;
+      }).join("")}
+    </article>`;
+  }).join("");
+}
+
+function openTrip(id){
+  if(!TRIPS.some(t=>t.id===id)) return;
+  tripDetailId=id;
+  page="All Trips";
+  render();
+}
+function tripDetail(t){
+  const list = EXP.filter(e=>e.trip===t.id), s = spent(t.id);
+  return `
+    <button class="btn" onclick="go('All Trips')" style="margin-bottom:16px;background:#fff;color:var(--navy);border-color:var(--line)">Back to all trips</button>
+    <div class="kpis">
+      ${[["Planned budget",inr(t.budget)],["Actual spend",inr(s)],["Remaining",inr(t.budget-s)],["Budget used",(s/t.budget*100).toFixed(1)+"%"],["Cost per traveller",inr(s/t.trav)],["Travellers",t.trav]].map(x=>`<div class="card kpi"><div class="label">${x[0]}</div><div class="value">${x[1]}</div></div>`).join("")}
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>${esc(t.name)}: category breakdown</h2>${catTotals(list).map(c=>bar(c[0],c[1],s)).join("")}</div>
+      <div class="card"><h2>Trip information</h2><p style="font-size:14px;line-height:1.8">Destination: ${esc(t.dest)}<br>Dates: ${t.start} to ${t.end}<br>Status: ${esc(t.status)}<br>Trip ID: ${t.id}</p></div>
+    </div>
+    <div class="card"><h2>Transactions</h2><div class="scroll">${tableExp(list.slice().sort((a,b)=>a.date.localeCompare(b.date)))}</div></div>`;
+}
+
+function pageTrips(){
+  if(tripDetailId){
+    const selected=tripsFiltered().find(t=>t.id===tripDetailId);
+    if(selected) return tripDetail(selected);
+    tripDetailId="";
+  }
+  return `<div class="card"><h2>All trips (click a row for details)</h2><div class="scroll">${tableTrips(tripsFiltered())}</div></div>`;
+}
+const PAYMENT_STICKERS = {"Cash":"💵","UPI":"📱","Card":"💳","Bank Transfer":"🏦","Other":"🧾"};
+function filteredExpenseRecords(){
+  const query = expenseSearch.trim().toLocaleLowerCase();
+  const list = expFiltered().filter(e=>
+    (!query || String(e.desc||"").toLocaleLowerCase().includes(query)) &&
+    (!expenseCategoryFilter || e.cat===expenseCategoryFilter) &&
+    (!expenseModeFilter || e.mode===expenseModeFilter)
+  );
+  return list.sort(expenseSort==="amount"
+    ? (a,b)=>b.amt-a.amt || b.date.localeCompare(a.date)
+    : (a,b)=>b.date.localeCompare(a.date) || b.amt-a.amt);
+}
+function paymentSummary(list){
+  const totals = new Map();
+  list.forEach(e=>{
+    const mode=e.mode||"Other", current=totals.get(mode)||{amount:0,count:0};
+    current.amount+=e.amt; current.count++; totals.set(mode,current);
+  });
+  const entries=[...totals.entries()].sort((a,b)=>b[1].amount-a[1].amount);
+  const maxAmount=Math.max(1,...entries.map(([,value])=>value.amount));
+  return entries.length?entries.map(([mode,value])=>`<div>
+    <div class="payment-heading"><span class="payment-name"><span class="payment-icon" aria-hidden="true">${PAYMENT_STICKERS[mode]||"🧾"}</span><span>${esc(mode)}<small>${value.count} transaction${value.count===1?"":"s"}</small></span></span><strong>${inr(value.amount)}</strong></div>
+    <div class="payment-track"><div class="payment-fill" style="width:${value.amount/maxAmount*100}%"></div></div>
+  </div>`).join(""):`<p class="note">No matching expenses for the current filters.</p>`;
+}
+function dailySpendingSummary(list){
+  const totals=new Map();
+  list.forEach(e=>totals.set(e.date,(totals.get(e.date)||0)+e.amt));
+  const days=[...totals.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const maxAmount=Math.max(1,...days.map(([,amount])=>amount));
+  return days.length?days.map(([date,amount])=>`<div class="daily-spend-row">
+    <time>${dateLabel(date)}</time><div class="daily-spend-track" role="img" aria-label="${dateLabel(date)}: ${inr(amount)}"><div class="daily-spend-fill" style="width:${amount/maxAmount*100}%"></div></div><strong>${inr(amount)}</strong>
+  </div>`).join(""):`<p class="note">No matching expenses for the current filters.</p>`;
+}
+function expenseResults(){
+  const list=filteredExpenseRecords(), categories=catTotals(list), total=list.reduce((sum,e)=>sum+e.amt,0);
+  const top=categories[0], sortLabel=expenseSort==="amount"?"highest amount":"latest date";
+  return `<div class="kpis">
+      <div class="card kpi"><div class="label">Matching spend</div><div class="value">${inr(total)}</div><div class="sub">${list.length} expense${list.length===1?"":"s"} match</div></div>
+      <div class="card kpi"><div class="label">Categories</div><div class="value">${categories.length}</div><div class="sub">In this filtered view</div></div>
+      <div class="card kpi"><div class="label">Top category</div><div class="value">${top?esc(top[0]):"—"}</div><div class="sub">${top?inr(top[1]):"No matching spend"}</div></div>
+    </div>
+    <div class="expense-visual-grid">
+      <section class="card"><h2>Expense summary by payment type</h2><div class="payment-list">${paymentSummary(list)}</div></section>
+      <section class="card"><h2>Daily spending</h2><p class="note" style="margin-top:-8px;margin-bottom:12px">Bar lengths compare days in the current filtered view.</p><div class="daily-spend-list">${dailySpendingSummary(list)}</div></section>
+    </div>
+    <section class="card" style="margin-bottom:16px"><div class="expense-result-title"><h2>Category spend by day</h2><span>${categories.length} categories</span></div>
+      ${list.length?`<div class="expense-category-grid">${expenseCategoryCards(list)}</div>`:`<div class="empty-state"><div class="empty-sticker">🔎</div><h2>No matching expenses</h2><p>Try clearing a filter or changing your search.</p></div>`}
+    </section>
+    <section class="card"><div class="expense-result-title"><h2>Matching expenses</h2><span>Sorted by ${sortLabel}</span></div>
+      ${list.length?`<div class="expense-feed">${list.map(e=>`<article class="expense-feed-item">
+        <span class="category-sticker" aria-hidden="true">${CATEGORY_STICKERS[e.cat]||"🧾"}</span>
+        <div class="expense-feed-main"><strong title="${esc(e.desc)}">${esc(e.desc||e.cat)}</strong><span>${dateLabel(e.date)} · ${esc(e.cat)} · ${esc(e.mode)}</span></div>
+        <strong class="expense-feed-amount">${inr(e.amt)}</strong>
+      </article>`).join("")}</div>`:`<p class="note">No expense records to show.</p>`}
+    </section>`;
+}
+function updateExpenseResults(){
+  const results=document.getElementById("expense-results");
+  if(results) results.innerHTML=expenseResults();
+  const clear=document.getElementById("clear-expense-filters");
+  if(clear) clear.disabled=!(expenseSearch.trim()||expenseCategoryFilter||expenseModeFilter||expenseSort!=="latest");
+}
+function bindExpenseFilters(){
+  const search=document.getElementById("expense-search");
+  const category=document.getElementById("expense-category-filter");
+  const mode=document.getElementById("expense-mode-filter");
+  const sort=document.getElementById("expense-sort");
+  const clear=document.getElementById("clear-expense-filters");
+  search.oninput=()=>{expenseSearch=search.value;updateExpenseResults();};
+  category.onchange=()=>{expenseCategoryFilter=category.value;updateExpenseResults();};
+  mode.onchange=()=>{expenseModeFilter=mode.value;updateExpenseResults();};
+  sort.onchange=()=>{expenseSort=sort.value;updateExpenseResults();};
+  clear.onclick=()=>{
+    expenseSearch="";expenseCategoryFilter="";expenseModeFilter="";expenseSort="latest";
+    search.value="";category.value="";mode.value="";sort.value="latest";
+    updateExpenseResults();
+  };
+  updateExpenseResults();
+}
+function pageExpenses(){
+  const source=expFiltered(), categories=[...new Set(source.map(e=>e.cat))].sort(), modes=[...new Set(source.map(e=>e.mode||"Other"))].sort();
+  if(!categories.includes(expenseCategoryFilter)) expenseCategoryFilter="";
+  if(!modes.includes(expenseModeFilter)) expenseModeFilter="";
+  return `<div class="card" style="margin-bottom:12px;font-size:14px">Explore synced expenses by category, payment type, and day. Search descriptions or narrow the results below. These filters also update the charts.</div>
+    <section class="card expense-filter-panel">
+      <div class="expense-filter-grid">
+        <label for="expense-search">Search description<input id="expense-search" type="search" placeholder="e.g. hotel, lunch, fuel" value="${esc(expenseSearch)}"></label>
+        <label for="expense-category-filter">Category<select id="expense-category-filter"><option value="">All categories</option>${categories.map(cat=>`<option value="${esc(cat)}" ${expenseCategoryFilter===cat?"selected":""}>${esc(cat)}</option>`).join("")}</select></label>
+        <label for="expense-mode-filter">Payment method<select id="expense-mode-filter"><option value="">All methods</option>${modes.map(value=>`<option value="${esc(value)}" ${expenseModeFilter===value?"selected":""}>${esc(value)}</option>`).join("")}</select></label>
+        <label for="expense-sort">Sort by<select id="expense-sort"><option value="latest" ${expenseSort==="latest"?"selected":""}>Latest date</option><option value="amount" ${expenseSort==="amount"?"selected":""}>Highest amount</option></select></label>
+      </div>
+      <div class="expense-filter-foot"><span>Filters apply to totals, charts, and matching expenses.</span><button class="filter-clear" id="clear-expense-filters" type="button">Clear filters</button></div>
+    </section>
+    <div id="expense-results">${expenseResults()}</div>`;
+}
+function budgetRecommendations(trip,spentAmount,expenseList){
+  const remaining = trip.budget-spentAmount, top = catTotals(expenseList)[0], tips = [];
+  if(spentAmount===0) tips.push("No spending is recorded yet. Set category limits before booking and log each expense to keep the budget visible.");
+  else if(trip.status==="Completed" && remaining>0) tips.push(`This trip finished with ${inr(remaining)} unused. Use the category totals as a realistic starting point for the next trip.`);
+  else if(remaining>0) tips.push(`Protect the remaining ${inr(remaining)} by checking the balance before new bookings and daily spending.`);
+  if(remaining<0) tips.push(`The trip is over budget by ${inr(-remaining)}. Review optional costs and set a lower overall cap for the next trip.`);
+  if(top) tips.push(`${esc(top[0])} is the largest spending category at ${inr(top[1])}. Comparing options or setting a 10% lower cap could free about ${inr(top[1]*.1)}.`);
+  return tips;
+}
+function pageBudget(){
+  const trips = tripsFiltered();
+  const totalBudget=trips.reduce((sum,t)=>sum+t.budget,0);
+  const totalSpent=trips.reduce((sum,t)=>sum+spent(t.id),0);
+  const remaining=totalBudget-totalSpent;
+  const overallUtilisation=totalBudget>0?totalSpent/totalBudget*100:0;
+  const summary=`<div class="kpis">
+    <div class="card kpi"><div class="label">Total planned budget</div><div class="value">${inr(totalBudget)}</div><div class="sub">${trips.length} trip${trips.length===1?"":"s"} in this view</div></div>
+    <div class="card kpi"><div class="label">Total spent</div><div class="value">${inr(totalSpent)}</div><div class="sub">Recorded expenses in this view</div></div>
+    <div class="card kpi"><div class="label">Budget remaining</div><div class="value">${remaining<0?"-"+inr(-remaining):inr(remaining)}</div><div class="sub">${remaining<0?"Above planned budget":"Available to spend"}</div></div>
+    <div class="card kpi"><div class="label">Budget utilized</div><div class="value">${overallUtilisation.toFixed(1)}%</div><div class="sub">Spent ÷ planned budget</div></div>
+  </div>`;
+  if(!trips.length) return `${summary}<div class="card empty-state"><div class="empty-sticker">🧭</div><h2>No trips to plan yet</h2><p>Add a trip to the spreadsheet and sync to see its budget.</p></div>`;
+  const allTrips=tripSel==="all";
+  return `${summary}<div class="card" style="margin-bottom:16px;font-size:14px">${allTrips?"Budget status of every trip.":"Selected trip budget utilization."} The ring compares spend with planned budget; use the trip selector above to change the view.</div>
+    <div class="budget-thresholds"><strong>Status thresholds:</strong> Below 80% — Within budget · 80–99% — Approaching limit · 100% or above — Exceeded</div>
+    <div class="budget-grid">${trips.map(t=>{
+      const expenseList = EXP.filter(e=>e.trip===t.id), spentAmount = expenseList.reduce((s,e)=>s+e.amt,0);
+      const remaining = Math.max(0,t.budget-spentAmount), over = spentAmount>t.budget;
+      const utilisation = t.budget>0 ? spentAmount/t.budget*100 : 0, chartPct = Math.min(100,Math.max(0,utilisation));
+      const status = utilisation>=100?{label:"Exceeded",badge:"warn",ring:"over"}:utilisation>=80?{label:"Approaching limit",badge:"approaching",ring:"approaching"}:{label:"Within budget",badge:"ok",ring:""};
+      return `<article class="card budget-card">
+        <div class="budget-title"><div><h2>${esc(t.name)}</h2><p>${esc(t.dest)} · ${esc(t.status)}</p></div><span class="${status.badge}">${status.label}</span></div>
+        <div class="budget-content">
+          <div class="donut ${status.ring}" style="--spent:${chartPct}%" role="img" aria-label="${utilisation.toFixed(1)} percent of budget used">
+            <div class="donut-center"><strong>${utilisation.toFixed(0)}%</strong><span>utilised</span></div>
+          </div>
+          <div class="budget-legend">
+            <div class="legend-row"><span class="legend-label"><i class="legend-dot"></i>Spent</span><strong>${inr(spentAmount)}</strong></div>
+            <div class="legend-row"><span class="legend-label"><i class="legend-dot remaining"></i>Remaining</span><strong>${inr(remaining)}</strong></div>
+            ${over?`<div class="legend-row"><span class="legend-label"><i class="legend-dot over"></i>Over budget</span><strong>${inr(spentAmount-t.budget)}</strong></div>`:""}
+            <div class="legend-row"><span class="legend-label">Planned budget</span><strong>${inr(t.budget)}</strong></div>
+          </div>
+        </div>
+        <div class="budget-rec"><h3>💡 Ways to save</h3><ul>${budgetRecommendations(t,spentAmount,expenseList).map(tip=>`<li>${tip}</li>`).join("")}</ul></div>
+      </article>`;
+    }).join("")}</div>`;
+}
+
+function savingsTips(){
+  const tips = [];
+  const cats = catTotals(EXP);
+  if(cats.length) tips.push(`<strong>${esc(cats[0][0])}</strong> is your highest spending category overall at ${inr(cats[0][1])}.`);
+  else tips.push("No valid expense data yet. Add expense rows with an Expense_ID and valid values to see spending recommendations.");
+  TRIPS.forEach(t=>{const s=spent(t.id); if(s>t.budget) tips.push(`<strong>${esc(t.name)}</strong> exceeded its budget by ${inr(s-t.budget)}.`);});
+  const ca = {}; EXP.filter(e=>e.cat==="Accommodation").forEach(e=>ca[e.trip]=(ca[e.trip]||0)+e.amt);
+  const food = {}; EXP.filter(e=>e.cat==="Food").forEach(e=>food[e.trip]=(food[e.trip]||0)+e.amt);
+  const unused = TRIPS.filter(t=>t.status==="Completed").map(t=>t.budget-spent(t.id)).filter(v=>v>0);
+  if(unused.length) tips.push(`Actual savings so far: ${inr(unused.reduce((a,b)=>a+b,0))} unused across completed trips.`);
+  TRIPS.filter(t=>t.status!=="Completed" && spent(t.id)===0).forEach(t=>tips.push(`Estimated only: ${esc(t.name)} is planned at ${inr(t.budget)} with no expenses yet, so no savings can be confirmed.`));
+  return tips;
+}
+function savingsAnalysis(){
+  const trips = tripsFiltered(), expenses = expFiltered();
+  const analyses = [];
+  let totalSpent = 0, totalBudget = 0;
+  trips.forEach(trip=>{
+    const tripExpenses = expenses.filter(e=>e.trip===trip.id);
+    const tripSpent = tripExpenses.reduce((sum,e)=>sum+e.amt,0);
+    totalSpent += tripSpent;
+    totalBudget += trip.budget;
+    const categories = new Map();
+    tripExpenses.forEach(e=>{
+      if(!categories.has(e.cat)) categories.set(e.cat,[]);
+      categories.get(e.cat).push(e);
+    });
+    categories.forEach((items,category)=>{
+      const byDay = new Map();
+      items.forEach(e=>byDay.set(e.date,(byDay.get(e.date)||0)+e.amt));
+      const days = [...byDay.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,amount])=>({date,amount,aboveAverage:false}));
+      const average = items.reduce((sum,e)=>sum+e.amt,0)/days.length;
+      const aboveDays = days.filter(day=>day.amount>average);
+      aboveDays.forEach(day=>day.aboveAverage=true);
+      const possibleSavings = aboveDays.reduce((sum,day)=>sum+day.amount-average,0);
+      analyses.push({
+        trip,category,items,days,average,aboveDays:aboveDays.length,
+        possibleSavings,tenPercentScenario:items.reduce((sum,e)=>sum+e.amt,0)*.1,
+        utilisation:trip.budget>0?tripSpent/trip.budget*100:0,
+        utilisationAfter:trip.budget>0?Math.max(0,tripSpent-possibleSavings)/trip.budget*100:0,
+        budget:trip.budget
+      });
+    });
+  });
+  analyses.sort((a,b)=>b.possibleSavings-a.possibleSavings || b.tenPercentScenario-a.tenPercentScenario);
+  const possibleSavings = analyses.reduce((sum,item)=>sum+item.possibleSavings,0);
+  return {
+    analyses,totalSpent,totalBudget,possibleSavings,
+    utilisationReduction:totalBudget>0?possibleSavings/totalBudget*100:0,
+    aboveDays:analyses.reduce((sum,item)=>sum+item.aboveDays,0),
+    tenPercentScenario:totalSpent*.1,
+    unanalysedTrips:trips.filter(trip=>!expenses.some(e=>e.trip===trip.id))
+  };
+}
+function savingsInsightCard(item){
+  const maxDay = Math.max(1,...item.days.map(day=>day.amount));
+  const activeDays = item.days.length;
+  const savedUtilisation = item.budget>0?item.possibleSavings/item.budget*100:0;
+  return `<article class="card insight-card">
+    <div class="insight-title">
+      <span class="category-sticker" aria-hidden="true">${CATEGORY_STICKERS[item.category]||"🧾"}</span>
+      <div><h2>${esc(item.category)}</h2><p>${esc(item.trip.name)} · ${activeDays} spending day${activeDays===1?"":"s"}</p></div>
+      <div class="insight-potential"><strong>${inr(item.possibleSavings)}</strong><span>average-cap estimate</span></div>
+    </div>
+    <div class="insight-metrics">
+      <div class="insight-metric"><span>Average / active day</span><strong>${inr(item.average)}</strong></div>
+      <div class="insight-metric"><span>Above average</span><strong>${item.aboveDays} of ${activeDays} days</strong></div>
+      <div class="insight-metric"><span>Budget utilisation impact</span><strong>${savedUtilisation.toFixed(1)} pp</strong></div>
+    </div>
+    <div class="insight-days">${item.days.map(day=>{
+      const width=day.amount/maxDay*100, marker=item.average/maxDay*100;
+      return `<div class="insight-day">
+        <span class="insight-day-date">${dateLabel(day.date)}</span>
+        <div class="insight-bar" role="img" aria-label="${dateLabel(day.date)}: ${inr(day.amount)}${day.aboveAverage?", above average":""}">
+          <div class="insight-bar-fill ${day.aboveAverage?"above":""}" style="width:${width}%"></div>
+          <span class="insight-average-marker" style="left:${marker}%" title="Category daily average: ${inr(item.average)}"></span>
+        </div>
+        <span class="insight-day-value">${inr(day.amount)}${day.aboveAverage?'<span class="insight-day-label"> ↑ AVG</span>':""}</span>
+      </div>`;
+    }).join("")}</div>
+    <p class="insight-note">${activeDays<2?"Only one spending day is recorded, so there is not enough history to compare peaks.":item.aboveDays?"Amber days are above this category's average; the marker shows the average.":"No recorded day exceeded this category's average."}</p>
+    <div class="insight-scenarios">
+      <div class="scenario"><span>If high days matched average</span><strong>${inr(item.possibleSavings)} · utilisation −${savedUtilisation.toFixed(1)} pp</strong></div>
+      <div class="scenario"><span>Alternative 10% trim scenario</span><strong>${inr(item.tenPercentScenario)} · utilisation −${(item.budget>0?item.tenPercentScenario/item.budget*100:0).toFixed(1)} pp</strong></div>
+    </div>
+  </article>`;
+}
+function pageSavings(){
+  const analysis = savingsAnalysis();
+  const noDataTrips = analysis.unanalysedTrips.length?`<div class="tip"><strong>Waiting for expense data:</strong> ${analysis.unanalysedTrips.map(t=>`${esc(t.name)} (${inr(t.budget)} budget)`).join(", ")}. Add valid expenses to include these trips in the averages.</div>`:"";
+  if(!analysis.totalSpent) return `${noDataTrips}<div class="card empty-state"><div class="empty-sticker">💡</div><h2>No valid expense data to analyse yet</h2><p>Once expenses sync, this page will compare spending days, estimate possible reductions, and show their impact on trip budgets.</p></div>`;
+  const projectedUtilisation = analysis.totalBudget>0?Math.max(0,analysis.totalSpent-analysis.possibleSavings)/analysis.totalBudget*100:0;
+  const currentUtilisation = analysis.totalBudget>0?analysis.totalSpent/analysis.totalBudget*100:0;
+  return `${noDataTrips}<section class="savings-hero">
+      <h2>Small changes, clearer budget headroom</h2>
+      <p>We compare each category within each trip. Amber bars exceed that category's average spending day. Estimates are scenarios from recorded data, not guaranteed savings.</p>
+      <div class="savings-stats">
+        <div class="savings-stat"><span>Spend analysed</span><strong>${inr(analysis.totalSpent)}</strong></div>
+        <div class="savings-stat"><span>Above-average days</span><strong>${analysis.aboveDays}</strong></div>
+        <div class="savings-stat"><span>Average-cap opportunity</span><strong>${inr(analysis.possibleSavings)}</strong></div>
+        <div class="savings-stat"><span>Utilisation after scenario</span><strong>${projectedUtilisation.toFixed(1)}%</strong><small>from ${currentUtilisation.toFixed(1)}% · down ${analysis.utilisationReduction.toFixed(1)} pp</small></div>
+        <div class="savings-stat"><span>Alternative 10% trim</span><strong>${inr(analysis.tenPercentScenario)}</strong><small>Separate scenario; not added above</small></div>
+      </div>
+    </section>
+    <div class="insight-grid">${analysis.analyses.map(savingsInsightCard).join("")}</div>
+    <section class="card formula-guide">
+      <h2>How these estimates work</h2>
+      <p><strong>Category daily average</strong> = category spend ÷ days with that category recorded, calculated separately for each trip.</p>
+      <p><strong>Average-cap opportunity</strong> = sum of each day's spend above that category's average. This estimates what could be freed if higher-spend days matched the observed average.</p>
+      <p><strong>Utilisation impact</strong> = estimated reduction ÷ trip budget × 100 percentage points. The 10% trim figure is an alternative scenario and is not added to the average-cap estimate.</p>
+    </section>`;
+}
+
+function latestReportMonth(){
+  const months=[...EXP.map(e=>e.date.slice(0,7)),...TRIPS.flatMap(t=>[t.start.slice(0,7),t.end.slice(0,7)])].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort();
+  if(months.length) return months[months.length-1];
+  const now=new Date();
+  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+}
+function reportMonthLabel(month){
+  const date=new Date(month+"-01T00:00:00");
+  return Number.isNaN(date.getTime())?esc(month):date.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+}
+function reportHeader(type,title,subtitle){
+  return `<header class="report-header"><div class="report-brand">TripLedger</div><div class="report-type">${esc(type)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p><div class="report-generated">Generated ${new Date().toLocaleString("en-IN")}</div></header>`;
+}
+function reportMetric(label,value){
+  return `<div class="report-metric"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
+}
+function reportTotals(list,key){
+  const totals=new Map();
+  list.forEach(e=>totals.set(key(e),(totals.get(key(e))||0)+e.amt));
+  return [...totals.entries()].sort((a,b)=>b[1]-a[1]);
+}
+function reportDailyTotals(list){
+  const totals=reportTotals(list,e=>e.date);
+  return totals.sort((a,b)=>a[0].localeCompare(b[0]));
+}
+function reportBars(title,entries){
+  const maxAmount=Math.max(1,...entries.map(([,amount])=>amount));
+  return `<section class="report-section"><h2>${esc(title)}</h2>${entries.length?entries.map(([label,amount])=>{
+    const barWidth=amount>0?Math.max(1,amount/maxAmount*99):0;
+    return `<div class="report-bar-row"><span class="report-bar-label" title="${esc(label)}">${esc(label)}</span><svg class="report-bar-chart" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label="${esc(label)}: ${inr(amount)}"><rect x=".5" y="1" width="99" height="10" rx="5" fill="#F1F5F9" stroke="#64748B" stroke-width="1"/><rect x=".5" y="1" width="${barWidth}" height="10" rx="5" fill="#10B981" stroke="#047857" stroke-width=".5"/></svg><strong class="report-bar-value">${inr(amount)}</strong></div>`;
+  }).join(""):`<p class="note">No expenses recorded.</p>`}</section>`;
+}
+function reportExpenseLedger(list){
+  const rows=list.slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
+  return `<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Date</th><th>Expense ID</th><th>Category</th><th>Description</th><th>Payment</th><th class="num">Amount</th></tr></thead><tbody>
+    ${rows.length?rows.map(e=>`<tr><td>${dateLabel(e.date)}</td><td>${esc(e.id)}</td><td>${esc(e.cat)}</td><td>${esc(e.desc)}</td><td>${esc(e.mode)}</td><td class="num">${inr(e.amt)}</td></tr>`).join(""):`<tr><td colspan="6">No expenses recorded for this report.</td></tr>`}
+    </tbody></table></div>`;
+}
+function reportPrintActions(){
+  return `<div class="report-actions"><span>Export as PDF: choose “Save as PDF” in the print dialog.</span><button type="button" class="btn" id="export-report-pdf">Export PDF</button></div>`;
+}
+function buildTripReport(trip){
+  const list=EXP.filter(e=>e.trip===trip.id), total=list.reduce((sum,e)=>sum+e.amt,0);
+  const categories=reportTotals(list,e=>e.cat), payments=reportTotals(list,e=>e.mode||"Other"), days=reportDailyTotals(list);
+  const topCategory=categories[0], topPayment=payments[0], topDay=days.slice().sort((a,b)=>b[1]-a[1])[0];
+  const average=list.length?total/list.length:0;
+  return `${reportPrintActions()}<article class="report-document">
+    ${reportHeader("Individual trip report",trip.name,trip.dest)}
+    <div class="report-metrics">${reportMetric("Total expenses",inr(total))}${reportMetric("Transactions",String(list.length))}${reportMetric("Days with expenses",String(days.length))}${reportMetric("Average per transaction",inr(average))}</div>
+    <section class="report-section"><h2>Trip details</h2><div class="report-details">
+      <div><span>Trip ID</span>${esc(trip.id)}</div><div><span>Destination</span>${esc(trip.dest)}</div>
+      <div><span>Start date</span>${dateLabel(trip.start)}</div><div><span>End date</span>${dateLabel(trip.end)}</div>
+      <div><span>Travellers</span>${esc(trip.trav)}</div><div><span>Status</span>${esc(trip.status)}</div>
+    </div></section>
+    <div class="report-callout">Trip snapshot: ${topCategory?`highest spend was ${esc(topCategory[0])} (${inr(topCategory[1])})`:"no spending category recorded"}${topPayment?`; most-used payment method was ${esc(topPayment[0])} (${inr(topPayment[1])})`:""}${topDay?`; highest-spend day was ${dateLabel(topDay[0])} (${inr(topDay[1])})`:""}.</div>
+    <div class="report-columns">${reportBars("Expenses by category",categories)}${reportBars("Expenses by payment method",payments)}</div>
+    ${reportBars("Daily spending",days)}
+    <section class="report-section"><h2>Detailed expense ledger</h2>${reportExpenseLedger(list)}</section>
+    <p class="report-note">This report contains trip and expense details only. It excludes budget-planning and savings recommendations.</p>
+  </article>`;
+}
+function buildMonthlyReport(month){
+  const monthlyExpenses=EXP.filter(e=>e.date.slice(0,7)===month);
+  const monthlyTripIds=new Set(monthlyExpenses.map(e=>e.trip));
+  const monthTrips=TRIPS.filter(t=>(t.start.slice(0,7)<=month&&t.end.slice(0,7)>=month)||monthlyTripIds.has(t.id));
+  const completedTrips=TRIPS.filter(t=>String(t.status).toLowerCase()==="completed"&&t.end.slice(0,7)===month);
+  const completedIds=new Set(completedTrips.map(t=>t.id));
+  const completedExpenses=EXP.filter(e=>completedIds.has(e.trip));
+  const completedBudget=completedTrips.reduce((sum,t)=>sum+t.budget,0);
+  const completedSpend=completedExpenses.reduce((sum,e)=>sum+e.amt,0);
+  const headroom=completedBudget-completedSpend;
+  const monthlyTotal=monthlyExpenses.reduce((sum,e)=>sum+e.amt,0);
+  const monthlyDays=reportDailyTotals(monthlyExpenses);
+  const categories=reportTotals(monthlyExpenses,e=>e.cat);
+  const payments=reportTotals(monthlyExpenses,e=>e.mode||"Other");
+  const averageDay=monthlyDays.length?monthlyTotal/monthlyDays.length:0;
+  const tripRows=monthTrips.map(t=>{
+    const expenses=monthlyExpenses.filter(e=>e.trip===t.id);
+    return `<tr><td>${esc(t.name)}</td><td>${esc(t.dest)}</td><td>${esc(t.status)}</td><td class="num">${expenses.length}</td><td class="num">${inr(expenses.reduce((sum,e)=>sum+e.amt,0))}</td></tr>`;
+  }).join("");
+  const closedRows=completedTrips.map(t=>{
+    const tripSpend=spent(t.id),tripHeadroom=t.budget-tripSpend;
+    return `<tr><td>${esc(t.name)}</td><td class="num">${inr(tripSpend)}</td><td class="num">${tripHeadroom<0?"-"+inr(-tripHeadroom):inr(tripHeadroom)}</td></tr>`;
+  }).join("");
+  const headroomLabel=completedTrips.length?(headroom<0?"-"+inr(-headroom):inr(headroom)):"—";
+  return `${reportPrintActions()}<article class="report-document">
+    ${reportHeader("Monthly report",reportMonthLabel(month),"Trip expenses recorded during the selected month")}
+    <div class="report-metrics">${reportMetric("Expenses dated this month",inr(monthlyTotal))}${reportMetric("Transactions",String(monthlyExpenses.length))}${reportMetric("Trips active / with expenses",String(monthTrips.length))}${reportMetric("Headroom on trips completed this month",headroomLabel)}</div>
+    <div class="report-callout">Average spending per day with recorded expenses: ${inr(averageDay)} across ${monthlyDays.length} day${monthlyDays.length===1?"":"s"}. ${completedTrips.length?`Unspent planned budget across ${completedTrips.length} completed trip${completedTrips.length===1?"":"s"}: ${headroomLabel}.`:"No completed trips ended in this month."} Revenue is not tracked, so budget headroom is not business profit.</div>
+    <section class="report-section"><h2>Trips active or with expenses this month</h2><div class="report-table-wrap"><table class="report-table"><thead><tr><th>Trip</th><th>Destination</th><th>Status</th><th class="num">Monthly transactions</th><th class="num">Spend this month</th></tr></thead><tbody>${tripRows||`<tr><td colspan="5">No trip activity found for this month.</td></tr>`}</tbody></table></div></section>
+    <div class="report-columns">${reportBars("Monthly spend by category",categories)}${reportBars("Monthly spend by payment method",payments)}</div>
+    ${reportBars("Daily spending in "+reportMonthLabel(month),monthlyDays)}
+    ${completedTrips.length?`<section class="report-section"><h2>Completed trips closed this month</h2><p class="report-note">Headroom is planned trip budget minus all recorded expenses for that completed trip; it is not profit or revenue.</p><div class="report-table-wrap"><table class="report-table"><thead><tr><th>Trip</th><th class="num">Full-trip spend</th><th class="num">Budget headroom</th></tr></thead><tbody>${closedRows}</tbody></table></div></section>`:""}
+    <section class="report-section"><h2>Detailed monthly expense ledger</h2>${reportExpenseLedger(monthlyExpenses)}</section>
+    <p class="report-note">Monthly totals use each expense's transaction date. Completed-trip headroom uses the full trip budget and all recorded expenses for trips completed in this month. No backend or spreadsheet data was changed to generate this report.</p>
+  </article>`;
+}
+function pageReports(){
+  if(!TRIPS.some(t=>t.id===reportTripId)) reportTripId=TRIPS.length?TRIPS[0].id:"";
+  if(!reportMonth) reportMonth=latestReportMonth();
+  return `<div class="reports-ui">
+    <div class="card" style="margin-bottom:16px"><h2>Shareable PDF reports</h2><p style="font-size:13px;line-height:1.6;color:var(--muted)">Create a detailed report preview, then export it to PDF using your browser's print dialog. Report selectors include all trips and are independent of the dashboard trip filter.</p></div>
+    <div class="reports-grid">
+      <section class="card report-card"><div class="report-card-head"><span class="report-card-icon" aria-hidden="true">🧳</span><div><h2>Individual trip report</h2><p>Trip details, daily spend, category and payment summaries, plus every recorded expense.</p></div></div>
+        <label for="report-trip-select">Choose trip<select id="report-trip-select">${TRIPS.map(t=>`<option value="${esc(t.id)}" ${reportTripId===t.id?"selected":""}>${esc(t.name)} · ${esc(t.dest)}</option>`).join("")}</select></label>
+        <button type="button" class="btn" id="generate-trip-report" ${TRIPS.length?"":"disabled"}>Generate trip report</button>
+      </section>
+      <section class="card report-card"><div class="report-card-head"><span class="report-card-icon" aria-hidden="true">📅</span><div><h2>Monthly report</h2><p>Monthly spend, active trips, categories, payment methods, daily totals, and completed-trip headroom.</p></div></div>
+        <label for="report-month">Choose month<input id="report-month" type="month" value="${esc(reportMonth)}"></label>
+        <button type="button" class="btn" id="generate-month-report">Generate monthly report</button>
+      </section>
+    </div>
+  </div>
+  <div class="report-preview" id="report-preview">${reportPreviewHTML||`<div class="report-empty">Choose a report above to preview it. No report is sent or saved until you export it.</div>`}</div>`;
+}
+function bindReportControls(){
+  const tripSelect=document.getElementById("report-trip-select");
+  const monthInput=document.getElementById("report-month");
+  const generateTrip=document.getElementById("generate-trip-report");
+  const generateMonth=document.getElementById("generate-month-report");
+  if(tripSelect) tripSelect.onchange=()=>{reportTripId=tripSelect.value;};
+  if(monthInput) monthInput.onchange=()=>{reportMonth=monthInput.value;};
+  if(generateTrip) generateTrip.onclick=()=>{
+    const trip=TRIPS.find(t=>t.id===tripSelect.value);
+    if(!trip) return;
+    reportTripId=trip.id;
+    reportPreviewHTML=buildTripReport(trip);
+    render();
+  };
+  if(generateMonth) generateMonth.onclick=()=>{
+    const month=monthInput.value;
+    if(!/^\d{4}-\d{2}$/.test(month)) return;
+    reportMonth=month;
+    reportPreviewHTML=buildMonthlyReport(month);
+    render();
+  };
+  const exportButton=document.getElementById("export-report-pdf");
+  if(exportButton) exportButton.onclick=()=>window.print();
+}
+function pageSettings(){
+  return `<div class="card"><h2>Google Sheets connection</h2><p style="font-size:14px;line-height:1.8">Status: <strong>${LIVE.connected ? "Connected" : "Not connected"}</strong><br>Last successful sync: ${LIVE.last ? new Date(LIVE.last).toLocaleString("en-IN") : "never"}<br>Last attempt: ${LIVE.attempt ? new Date(LIVE.attempt).toLocaleString("en-IN") : "never"}<br>Automatic refresh: every ${LIVE.interval} seconds<br>Spreadsheet ID and service account are set in the backend .env file only.</p>
+  ${LIVE.error ? `<div class="tip" style="background:var(--warn-bg);color:var(--warn)">${esc(LIVE.error)}</div>` : ""}
+  <button class="btn" onclick="manualRefresh()">Sync now</button></div>`;
+}
+function render(){
+  renderNav();
+  const map = {"Overview":pageOverview,"All Trips":pageTrips,"Expenses":pageExpenses,"Budget Planner":pageBudget,"Savings Insights":pageSavings,"Reports":pageReports,"Settings":pageSettings};
+  document.getElementById("pages").innerHTML = map[page]();
+  if(page==="Expenses") bindExpenseFilters();
+  if(page==="Reports") bindReportControls();
+}
+
+document.getElementById("tripFilter").innerHTML = `<option value="all">All trips</option>` + TRIPS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");
+document.getElementById("tripFilter").onchange = e=>{ tripSel=e.target.value; render(); };
+loadData();
+setInterval(loadData, 15000);
+</script>
+</body>
+</html>
